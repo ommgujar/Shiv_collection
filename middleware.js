@@ -1,68 +1,68 @@
-const { listingSchema,reviewSchema } = require("./schema.js");
+const {
+    productSchema,
+    reviewSchema,
+    cartItemSchema,
+    checkoutSchema,
+} = require("./schema.js");
 const ExpressError = require("./utils/ExpressError");
-const Listing = require("./models/listing");
 const Review = require("./models/review");
-module.exports.isLoggedIn = (req,res,next) =>{
-     if(!req.isAuthenticated()){
-        //redirectUrl save 
+
+module.exports.isLoggedIn = (req, res, next) => {
+    if (!req.isAuthenticated()) {
         req.session.redirectUrl = req.originalUrl;
-        req.flash("error","You must Login to Create listings!");
+        req.flash("error", "Please login first!");
         return res.redirect("/login");
     }
     next();
 };
 
-module.exports.saveRedirectUrl = (req,res,next) =>{
-    if(req.session.redirectUrl){
+module.exports.saveRedirectUrl = (req, res, next) => {
+    if (req.session.redirectUrl) {
         res.locals.redirectUrl = req.session.redirectUrl;
     }
     next();
 };
 
-module.exports.isOwner = async(req,res,next)=>{
-    let { id } = req.params;
-   let listing = await Listing.findById(id);
-   if(!listing.owner._id.equals(res.locals.currUser._id)){
-    req.flash("error","Don't have permission to Edit or Update");
-    return res.redirect(`/listings/${id}`);
-   }
-   next();
-}
-// VALIDATE LISTING
-module.exports.validateListing = (req, res, next) => {
-    let { error } = listingSchema.validate(req.body);
-
-    if (error) {
-        let errMsg = error.details
-            .map((el) => el.message)
-            .join(",");
-
-        throw new ExpressError(400, errMsg);
+// Only the shopkeeper can add / edit / delete products.
+module.exports.isShopkeeper = (req, res, next) => {
+    if (!req.isAuthenticated() || req.user.role !== "shopkeeper") {
+        req.flash("error", "Only the shopkeeper can do this.");
+        return res.redirect("/products");
     }
-
     next();
 };
 
-module.exports.validateReview= (req, res, next) => {
-    let { error } = reviewSchema.validate(req.body);
-
+// ---------- helper ----------
+const validateWith = (schema) => (req, res, next) => {
+    let { error, value } = schema.validate(req.body);
     if (error) {
-        let errMsg = error.details
-            .map((el) => el.message)
-            .join(",");
-
+        let errMsg = error.details.map((el) => el.message).join(",");
         throw new ExpressError(400, errMsg);
     }
-
+    req.body = value; // use the converted values (numbers, arrays)
     next();
 };
 
-module.exports.isReviewAuthor = async(req,res,next)=>{
-    let { id,reviewId } = req.params;
-   let review = await Review.findById(reviewId);
-   if(!review.author.equals(res.locals.currUser._id)){
-    req.flash("error","You Have no Access to Delete this Review");
-    return res.redirect(`/listings/${id}`);
-   }
-   next();
-}
+module.exports.validateProduct = validateWith(productSchema);
+module.exports.validateReview = validateWith(reviewSchema);
+module.exports.validateCartItem = validateWith(cartItemSchema);
+module.exports.validateCheckout = validateWith(checkoutSchema);
+
+// Only customers (not shopkeepers) can use cart & wishlist.
+module.exports.isCustomer = (req, res, next) => {
+    if (req.user && req.user.role === "shopkeeper") {
+        req.flash("error", "Cart and wishlist are not available for shopkeepers.");
+        return res.redirect("/products");
+    }
+    next();
+};
+
+module.exports.isReviewAuthor = async (req, res, next) => {
+    let { id, reviewId } = req.params;
+    let review = await Review.findById(reviewId);
+    if (!review || !review.author.equals(res.locals.currUser._id)) {
+        req.flash("error", "You have no access to delete this review");
+        return res.redirect(`/products/${id}`);
+    }
+    next();
+};

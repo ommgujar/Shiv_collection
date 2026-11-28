@@ -1,0 +1,170 @@
+<% layout("/layouts/boilerplate.ejs") %>
+
+<%
+    // builds a shop link that keeps the current search / sort / price filters
+    const shopLink = (overrides = {}) => {
+        const params = { ...selected, ...overrides };
+        const qs = Object.entries(params)
+            .filter(([key, value]) => value)
+            .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+            .join("&");
+        return "/products" + (qs ? "?" + qs : "");
+    };
+
+    const categoryIcons = {
+        Men: "fa-person",
+        Women: "fa-person-dress",
+        Kids: "fa-child",
+        Accessories: "fa-glasses",
+        Footwear: "fa-shoe-prints",
+    };
+%>
+
+<style>
+  #filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter {
+    text-align: center;
+    margin-right: 2rem;
+    margin-top: 2rem;
+    opacity: 0.7;
+    color: inherit;
+    text-decoration: none;
+  }
+  .filter p {
+    font-size: 0.8rem;
+  }
+  .filter:hover,
+  .filter.active {
+    opacity: 1;
+    cursor: pointer;
+  }
+  .filter.active p {
+    font-weight: 600;
+    border-bottom: 2px solid #222;
+  }
+  .price-old {
+    text-decoration: line-through;
+    opacity: 0.6;
+    margin-left: 0.4rem;
+  }
+  .sold-out-tag {
+    position: absolute;
+    top: 0.8rem;
+    left: 0.8rem;
+  }
+</style>
+
+<!-- ================= CATEGORY STRIP ================= -->
+<div id="filters">
+  <a href="<%= shopLink({ category: "" }) %>"
+     class="filter <%= !selected.category ? 'active' : '' %>">
+    <div><i class="fa-solid fa-shirt"></i></div>
+    <p>All</p>
+  </a>
+
+  <% for (let cat of categories) { %>
+  <a href="<%= shopLink({ category: cat }) %>"
+     class="filter <%= selected.category === cat ? 'active' : '' %>">
+    <div><i class="fa-solid <%= categoryIcons[cat] || 'fa-tag' %>"></i></div>
+    <p><%= cat %></p>
+  </a>
+  <% } %>
+
+  <!-- Only the shopkeeper sees this button -->
+  <% if (currUser && currUser.role === "shopkeeper") { %>
+  <a href="/products/new" class="btn btn-dark ms-auto mt-4">Add product</a>
+  <% } %>
+</div>
+
+<!-- ================= SORT & PRICE ================= -->
+<form action="/products" method="GET" class="row g-2 align-items-end mt-3">
+  <input type="hidden" name="category" value="<%= selected.category || '' %>">
+  <input type="hidden" name="q" value="<%= selected.q || '' %>">
+
+  <div class="col-6 col-md-3">
+    <label for="sort" class="form-label mb-1">Sort by</label>
+    <select name="sort" id="sort" class="form-select" onchange="this.form.submit()">
+      <option value="" <%= !selected.sort ? "selected" : "" %>>Newest first</option>
+      <option value="price_asc" <%= selected.sort === "price_asc" ? "selected" : "" %>>Price: low to high</option>
+      <option value="price_desc" <%= selected.sort === "price_desc" ? "selected" : "" %>>Price: high to low</option>
+    </select>
+  </div>
+
+  <div class="col-3 col-md-2">
+    <label for="minPrice" class="form-label mb-1">Min <%= currency %></label>
+    <input type="number" min="0" name="minPrice" id="minPrice" class="form-control"
+           value="<%= selected.minPrice || '' %>">
+  </div>
+
+  <div class="col-3 col-md-2">
+    <label for="maxPrice" class="form-label mb-1">Max <%= currency %></label>
+    <input type="number" min="0" name="maxPrice" id="maxPrice" class="form-control"
+           value="<%= selected.maxPrice || '' %>">
+  </div>
+
+  <div class="col-12 col-md-3">
+    <button class="btn btn-outline-dark">Apply</button>
+    <a href="/products" class="btn btn-link text-dark">Clear</a>
+  </div>
+</form>
+
+<% if (selected.q) { %>
+<p class="mt-3 mb-0 text-muted">
+  Showing results for "<b><%= selected.q %></b>" (<%= products.length %>)
+</p>
+<% } %>
+
+<!-- ================= PRODUCT GRID ================= -->
+<% if (products.length === 0) { %>
+<div class="text-center mt-5">
+  <h4>No clothes found</h4>
+  <p class="text-muted">Try another category, or clear the filters.</p>
+  <a href="/products" class="btn btn-dark">See all clothes</a>
+</div>
+<% } else { %>
+<div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 mt-3">
+  <% for (let product of products) {
+       const hasDiscount = product.discountPrice && product.discountPrice < product.price;
+       const finalPrice = hasDiscount ? product.discountPrice : product.price;
+       const percentOff = hasDiscount
+         ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
+         : 0;
+       const thumbUrl = product.image && product.image.url
+         ? product.image.url.replace("/upload/", "/upload/f_auto,q_auto,w_600,c_limit/")
+         : "";
+  %>
+  <a href="/products/<%= product._id %>" class="listing-link">
+    <div class="card col listing-card">
+      <div class="product-img-wrap">
+        <img src="<%= thumbUrl %>" class="card-img-top"
+             alt="<%= product.title %>" loading="lazy" decoding="async"
+             style="height: 20rem; object-fit: cover">
+      </div>
+
+      <% if (product.stock <= 0) { %>
+      <span class="badge bg-danger sold-out-tag">Sold out</span>
+      <% } else if (hasDiscount) { %>
+      <span class="badge bg-success sold-out-tag"><%= percentOff %>% off</span>
+      <% } %>
+
+      <div class="card-body">
+        <p class="card-text">
+          <b><%= product.title %></b><br>
+          <% if (product.brand) { %>
+          <span class="text-muted"><%= product.brand %></span><br>
+          <% } %>
+          <%= currency %><%= finalPrice.toLocaleString("en-IN") %>
+          <% if (hasDiscount) { %>
+          <span class="price-old"><%= currency %><%= product.price.toLocaleString("en-IN") %></span>
+          <% } %>
+        </p>
+      </div>
+    </div>
+  </a>
+  <% } %>
+</div>
+<% } %>

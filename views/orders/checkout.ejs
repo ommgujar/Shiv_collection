@@ -1,0 +1,99 @@
+<% layout("/layouts/boilerplate.ejs") %>
+
+<div class="row mt-4">
+
+  <!-- delivery + payment -->
+  <div class="col-12 col-lg-7">
+    <h2>Checkout</h2>
+
+    <form action="/orders" method="POST" class="needs-validation" novalidate>
+
+      <h5 class="mt-3">Delivery details</h5>
+
+      <div class="mb-3">
+        <label for="fullName" class="form-label">Full name</label>
+        <input id="fullName" name="order[fullName]" type="text" class="form-control" required>
+        <div class="invalid-feedback">Please enter your name</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="phone" class="form-label">Mobile number</label>
+        <input id="phone" name="order[phone]" type="tel" class="form-control"
+               pattern="[0-9]{10}" maxlength="10" placeholder="10 digits" required>
+        <div class="invalid-feedback">Please enter a 10 digit mobile number</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="address" class="form-label">Address</label>
+        <textarea id="address" name="order[address]" rows="3" class="form-control"
+                  placeholder="House no, street, area" required></textarea>
+        <div class="invalid-feedback">Please enter your address</div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col-md-4">
+          <label for="city" class="form-label">City</label>
+          <input id="city" name="order[city]" type="text" class="form-control" required>
+          <div class="invalid-feedback">Required</div>
+        </div>
+        <div class="col-md-4">
+          <label for="state" class="form-label">State</label>
+          <input id="state" name="order[state]" type="text" class="form-control" required>
+          <div class="invalid-feedback">Required</div>
+        </div>
+        <div class="col-md-4">
+          <label for="pincode" class="form-label">Pincode</label>
+          <input id="pincode" name="order[pincode]" type="text" class="form-control"
+                 pattern="[0-9]{6}" maxlength="6" required>
+          <div class="invalid-feedback">Enter a 6 digit pincode</div>
+        </div>
+      </div>
+
+      <h5 class="mt-4">Payment</h5>
+
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="radio" name="order[paymentMethod]"
+               id="payCod" value="COD" checked>
+        <label class="form-check-label" for="payCod">Cash on Delivery</label>
+      </div>
+
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="radio" name="order[paymentMethod]"
+               id="payOnline" value="ONLINE" <%= onlineEnabled ? "" : "disabled" %>>
+        <label class="form-check-label" for="payOnline">
+          Pay online (UPI, cards, netbanking)
+          <% if (!onlineEnabled) { %><span class="text-muted">- not available right now</span><% } %>
+        </label>
+      </div>
+
+      <button class="btn btn-dark mt-2">Place order</button>
+      <a href="/cart" class="btn btn-link text-dark mt-2">Back to cart</a>
+    </form>
+  </div>
+
+  <!-- summary -->
+  <div class="col-12 col-lg-5 mt-4 mt-lg-0">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="mb-3">Your order</h5>
+        <% lines.forEach((l) => { %>
+        <div class="d-flex gap-2 mb-3">
+          <img src="<%= l.image %>" width="60" height="70" style="object-fit: cover" alt="<%= l.title %>">
+          <div class="flex-grow-1">
+            <div><b><%= l.title %></b></div>
+            <small class="text-muted">
+              Size <%= l.size %><% if (l.color) { %>, <%= l.color %><% } %> x <%= l.quantity %>
+            </small>
+          </div>
+          <div><%= currency %><%= (l.price * l.quantity).toLocaleString("en-IN") %></div>
+        </div>
+        <% }) %>
+        <hr>
+        <p class="d-flex justify-content-between fs-5 mb-0">
+          <b>Total</b><b><%= currency %><%= total.toLocaleString("en-IN") %></b>
+        </p>
+      </div>
+    </div>
+  </div>
+
+</div>

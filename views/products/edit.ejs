@@ -1,0 +1,165 @@
+<% layout("/layouts/boilerplate.ejs") %>
+
+<%
+    const allSizes = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
+    const currentColors = Array.isArray(product.colors)
+        ? product.colors.join(", ")
+        : (product.colors || "");
+%>
+
+<div class="row mt-3">
+    <div class="col-12 col-md-8 offset-md-2">
+
+        <h2>Edit product</h2>
+
+        <form
+            method="POST"
+            action="/products/<%= product._id %>?_method=PUT"
+            novalidate
+            class="needs-validation"
+            enctype="multipart/form-data">
+
+            <!-- Title -->
+            <div class="mb-3">
+                <label for="title" class="form-label">Product name</label>
+                <input
+                    id="title"
+                    name="product[title]"
+                    value="<%= product.title %>"
+                    type="text"
+                    class="form-control"
+                    required>
+                <div class="invalid-feedback">Please enter the product name</div>
+            </div>
+
+            <!-- Description -->
+            <div class="mb-3">
+                <label for="description" class="form-label">Description</label>
+                <textarea
+                    id="description"
+                    name="product[description]"
+                    rows="4"
+                    class="form-control"
+                    required><%= product.description %></textarea>
+                <div class="invalid-feedback">Please add a short description</div>
+            </div>
+
+            <!-- Current image -->
+            <div class="mb-3">
+                Current photo<br>
+                <img src="<%= originalImageUrl %>" height="200" width="250"
+                     style="object-fit: cover" alt="<%= product.title %>">
+            </div>
+
+            <!-- New image -->
+            <div class="mb-3">
+                <label for="image" class="form-label">Upload a new photo (optional)</label>
+                <input
+                    id="image"
+                    name="product[image]"
+                    type="file"
+                    accept="image/png, image/jpeg"
+                    class="form-control">
+            </div>
+
+            <!-- Category + Brand -->
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label for="category" class="form-label">Category</label>
+                    <select id="category" name="product[category]" class="form-select" required>
+                        <% categories.forEach((cat) => { %>
+                        <option value="<%= cat %>" <%= product.category === cat ? "selected" : "" %>>
+                            <%= cat %>
+                        </option>
+                        <% }) %>
+                    </select>
+                    <div class="invalid-feedback">Please choose a category</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="brand" class="form-label">Brand (optional)</label>
+                    <input
+                        id="brand"
+                        name="product[brand]"
+                        value="<%= product.brand || '' %>"
+                        type="text"
+                        class="form-control">
+                </div>
+            </div>
+
+            <!-- Price + Discount price + Stock -->
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label for="price" class="form-label">Price (<%= currency %>)</label>
+                    <input
+                        id="price"
+                        name="product[price]"
+                        value="<%= product.price %>"
+                        type="number"
+                        min="0"
+                        class="form-control"
+                        required>
+                    <div class="invalid-feedback">Please enter a valid price</div>
+                </div>
+
+                <div class="col-md-4">
+                    <label for="discountPrice" class="form-label">Sale price (<%= currency %>, optional)</label>
+                    <input
+                        id="discountPrice"
+                        name="product[discountPrice]"
+                        value="<%= product.discountPrice || '' %>"
+                        type="number"
+                        min="0"
+                        class="form-control">
+                </div>
+
+                <div class="col-md-4">
+                    <label for="stock" class="form-label">Pieces in stock</label>
+                    <input
+                        id="stock"
+                        name="product[stock]"
+                        value="<%= product.stock %>"
+                        type="number"
+                        min="0"
+                        class="form-control"
+                        required>
+                    <div class="invalid-feedback">Please enter the stock</div>
+                </div>
+            </div>
+
+            <!-- Sizes -->
+            <div class="mb-3">
+                <p class="form-label mb-2">Available sizes</p>
+                <% allSizes.forEach((size, i) => { %>
+                <input
+                    type="checkbox"
+                    class="btn-check"
+                    name="product[sizes]"
+                    id="size-<%= i %>"
+                    value="<%= size %>"
+                    <%= (product.sizes || []).includes(size) ? "checked" : "" %>>
+                <label class="btn btn-outline-dark me-1 mb-1" for="size-<%= i %>">
+                    <%= size %>
+                </label>
+                <% }) %>
+                <div class="form-text">Tick every size you have.</div>
+            </div>
+
+            <!-- Colors -->
+            <div class="mb-3">
+                <label for="colors" class="form-label">Colors (separate with commas)</label>
+                <input
+                    id="colors"
+                    name="product[colors]"
+                    value="<%= currentColors %>"
+                    type="text"
+                    class="form-control"
+                    placeholder="Black, White, Navy">
+            </div>
+
+            <button class="btn btn-dark mt-3">Save changes</button>
+            <a href="/products/<%= product._id %>" class="btn btn-link text-dark mt-3">Cancel</a>
+        </form>
+
+    </div>
+</div>

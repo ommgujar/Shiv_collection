@@ -1,0 +1,44 @@
+<% layout("/layouts/boilerplate.ejs") %>
+
+<h2 class="mt-4">Your wishlist</h2>
+
+<% if (products.length === 0) { %>
+<div class="text-center mt-5">
+  <h4>Nothing saved yet</h4>
+  <p class="text-muted">Tap "Save to wishlist" on any product to keep it here.</p>
+  <a href="/products" class="btn btn-dark">Browse clothes</a>
+</div>
+<% } else { %>
+<div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 mt-3">
+  <% for (let product of products) {
+       const hasDiscount = product.discountPrice && product.discountPrice < product.price;
+       const finalPrice = hasDiscount ? product.discountPrice : product.price;
+  %>
+  <div class="col mb-4">
+    <div class="card h-100">
+      <a href="/products/<%= product._id %>">
+        <img src="<%= product.image.url %>" class="card-img-top"
+             alt="<%= product.title %>" style="height: 20rem; object-fit: cover">
+      </a>
+      <div class="card-body">
+        <p class="card-text">
+          <b><%= product.title %></b><br>
+          <%= currency %><%= finalPrice.toLocaleString("en-IN") %>
+          <% if (hasDiscount) { %>
+          <del class="text-muted ms-1"><%= currency %><%= product.price.toLocaleString("en-IN") %></del>
+          <% } %>
+          <% if (product.stock <= 0) { %><br><span class="text-danger">Sold out</span><% } %>
+        </p>
+        <div class="d-flex gap-2">
+          <a href="/products/<%= product._id %>" class="btn btn-dark btn-sm">View</a>
+          <form action="/wishlist/<%= product._id %>" method="POST">
+            <input type="hidden" name="back" value="/wishlist">
+            <button class="btn btn-outline-danger btn-sm">Remove</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  <% } %>
+</div>
+<% } %>

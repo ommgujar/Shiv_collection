@@ -1,0 +1,272 @@
+<% layout("/layouts/boilerplate.ejs") %>
+
+<%
+    // ---------- values used on this page ----------
+    const hasDiscount = product.discountPrice && product.discountPrice < product.price;
+    const finalPrice = hasDiscount ? product.discountPrice : product.price;
+    const percentOff = hasDiscount
+        ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
+        : 0;
+
+    const colors = Array.isArray(product.colors)
+        ? product.colors
+        : String(product.colors || "").split(",").map((c) => c.trim()).filter(Boolean);
+
+    const reviews = product.reviews || [];
+    const avgRating = reviews.length
+        ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
+        : null;
+
+    const inWishlist = currUser
+        ? (currUser.wishlist || []).some((id) => id.equals(product._id))
+        : false;
+
+    const isShopkeeper = currUser && currUser.role === "shopkeeper";
+    const outOfStock = product.stock <= 0;
+    const detailImgUrl = product.image && product.image.url
+        ? product.image.url.replace("/upload/", "/upload/f_auto,q_auto,w_900,c_limit/")
+        : "";
+%>
+
+<div class="row mt-4">
+
+    <!-- ================= PRODUCT IMAGE ================= -->
+    <div class="col-12 col-md-5 offset-md-1 mb-4">
+        <img
+            src="<%= detailImgUrl %>"
+            class="img-fluid rounded"
+            decoding="async"
+            alt="<%= product.title %>">
+    </div>
+
+    <!-- ================= PRODUCT DETAILS ================= -->
+    <div class="col-12 col-md-5 mb-4">
+
+        <p class="text-muted mb-1">
+            <a href="/products?category=<%= product.category %>" class="text-muted">
+                <%= product.category %>
+            </a>
+            <% if (product.brand) { %> | <%= product.brand %> <% } %>
+        </p>
+
+        <h2><%= product.title %></h2>
+
+        <!-- Rating summary -->
+        <% if (avgRating) { %>
+        <p class="mb-2">
+            <b><%= avgRating %></b> / 5
+            <span class="text-muted">(<%= reviews.length %> reviews)</span>
+        </p>
+        <% } else { %>
+        <p class="text-muted mb-2">No reviews yet</p>
+        <% } %>
+
+        <!-- Price -->
+        <p class="fs-4 mb-3">
+            <b><%= currency %><%= finalPrice.toLocaleString("en-IN") %></b>
+            <% if (hasDiscount) { %>
+            <del class="text-muted fs-6 ms-2">
+                <%= currency %><%= product.price.toLocaleString("en-IN") %>
+            </del>
+            <span class="badge bg-success ms-2"><%= percentOff %>% off</span>
+            <% } %>
+        </p>
+
+        <p><%= product.description %></p>
+
+        <!-- Stock -->
+        <% if (outOfStock) { %>
+        <p class="text-danger"><b>Out of stock</b></p>
+        <% } else if (product.stock <= 5) { %>
+        <p class="text-warning"><b>Only <%= product.stock %> left</b></p>
+        <% } else { %>
+        <p class="text-success">In stock</p>
+        <% } %>
+
+        <!-- ================= ADD TO CART (customers only) ================= -->
+        <% if (!isShopkeeper) { %>
+        <% if (!outOfStock) { %>
+        <form
+            action="/cart/<%= product._id %>"
+            method="POST"
+            novalidate
+            class="needs-validation">
+
+            <!-- Size -->
+            <p class="mb-2"><b>Select size</b></p>
+            <div class="mb-3">
+                <% product.sizes.forEach((size, i) => { %>
+                <input
+                    type="radio"
+                    class="btn-check"
+                    name="size"
+                    id="size-<%= i %>"
+                    value="<%= size %>"
+                    required>
+                <label class="btn btn-outline-dark me-1 mb-1" for="size-<%= i %>">
+                    <%= size %>
+                </label>
+                <% }) %>
+                <div class="invalid-feedback">Please choose a size</div>
+            </div>
+
+            <!-- Color -->
+            <% if (colors.length) { %>
+            <p class="mb-2"><b>Select color</b></p>
+            <div class="mb-3">
+                <% colors.forEach((color, i) => { %>
+                <input
+                    type="radio"
+                    class="btn-check"
+                    name="color"
+                    id="color-<%= i %>"
+                    value="<%= color %>"
+                    <%= i === 0 ? "checked" : "" %>>
+                <label class="btn btn-outline-dark me-1 mb-1" for="color-<%= i %>">
+                    <%= color %>
+                </label>
+                <% }) %>
+            </div>
+            <% } %>
+
+            <!-- Quantity -->
+            <div class="mb-3 col-4 col-md-3 px-0">
+                <label for="quantity" class="form-label"><b>Quantity</b></label>
+                <input
+                    type="number"
+                    name="quantity"
+                    id="quantity"
+                    class="form-control"
+                    value="1"
+                    min="1"
+                    max="<%= Math.min(product.stock, 10) %>">
+            </div>
+
+            <!-- Buttons -->
+            <% if (currUser) { %>
+            <button class="btn btn-dark me-2">Add to cart</button>
+            <% } else { %>
+            <a href="/login" class="btn btn-dark me-2">Login to add to cart</a>
+            <% } %>
+        </form>
+        <% } %>
+
+        <!-- Wishlist (separate form so it never submits the size/color form) -->
+        <% if (currUser) { %>
+        <form
+            action="/wishlist/<%= product._id %>"
+            method="POST"
+            class="d-inline">
+            <button class="btn btn-outline-dark mt-2">
+                <%= inWishlist ? "Remove from wishlist" : "Save to wishlist" %>
+            </button>
+        </form>
+        <% } %>
+        <% } %>
+
+        <!-- Shopkeeper controls (only the shopkeeper sees these) -->
+        <% if (isShopkeeper) { %>
+        <hr>
+        <p class="text-muted mb-2">Shopkeeper</p>
+        <div class="d-flex gap-2">
+            <a href="/products/<%= product._id %>/edit" class="btn btn-outline-dark">
+                Edit product
+            </a>
+            <form
+                method="POST"
+                action="/products/<%= product._id %>?_method=DELETE">
+                <button class="btn btn-outline-danger">Delete product</button>
+            </form>
+        </div>
+        <% } %>
+
+    </div>
+</div>
+
+<hr>
+
+<!-- ================= REVIEWS ================= -->
+<div class="row">
+    <div class="col-12 col-md-10 offset-md-1 mb-4">
+
+        <!-- Leave a Review -->
+        <% if (currUser) { %>
+        <h4>Rate this product</h4>
+
+        <form
+            action="/products/<%= product._id %>/reviews"
+            method="POST"
+            novalidate
+            class="needs-validation">
+
+            <div class="mb-3 mt-3">
+                <label for="rating" class="form-label">Rating</label>
+
+                <fieldset class="starability-slot">
+                    <input type="radio" id="no-rate" class="input-no-rate"
+                        name="review[rating]" value="1" checked aria-label="No rating." />
+
+                    <input type="radio" id="first-rate1" name="review[rating]" value="1" />
+                    <label for="first-rate1" title="Terrible">1 star</label>
+
+                    <input type="radio" id="first-rate2" name="review[rating]" value="2" />
+                    <label for="first-rate2" title="Not good">2 stars</label>
+
+                    <input type="radio" id="first-rate3" name="review[rating]" value="3" />
+                    <label for="first-rate3" title="Average">3 stars</label>
+
+                    <input type="radio" id="first-rate4" name="review[rating]" value="4" />
+                    <label for="first-rate4" title="Very good">4 stars</label>
+
+                    <input type="radio" id="first-rate5" name="review[rating]" value="5" />
+                    <label for="first-rate5" title="Amazing">5 stars</label>
+                </fieldset>
+            </div>
+
+            <div class="mb-3 mt-3">
+                <label for="comment" class="form-label">Your review</label>
+                <textarea
+                    name="review[comment]"
+                    id="comment"
+                    rows="4"
+                    class="form-control"
+                    placeholder="How was the fit and quality?"
+                    required></textarea>
+                <div class="invalid-feedback">Please write a short review</div>
+            </div>
+
+            <button class="btn btn-outline-dark">Post review</button>
+        </form>
+        <hr>
+        <% } %>
+
+        <!-- All Reviews -->
+        <h4>Customer reviews</h4>
+
+        <% if (reviews.length > 0) { %>
+        <div class="row">
+            <% for (let review of reviews) { %>
+            <div class="card col-12 col-md-5 ms-3 mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">@<%= review.author.username %></h5>
+                    <p class="starability-result card-text" data-rating="<%= review.rating %>"></p>
+                    <p class="card-text"><%= review.comment %></p>
+                </div>
+
+                <% if (currUser && review.author._id.equals(currUser._id)) { %>
+                <form
+                    class="mb-3"
+                    method="POST"
+                    action="/products/<%= product._id %>/reviews/<%= review._id %>?_method=DELETE">
+                    <button class="btn btn-sm btn-dark">Delete</button>
+                </form>
+                <% } %>
+            </div>
+            <% } %>
+        </div>
+        <% } else { %>
+        <p class="text-muted">No reviews yet. Be the first to review this product.</p>
+        <% } %>
+
+    </div>
+</div>

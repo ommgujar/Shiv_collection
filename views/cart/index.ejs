@@ -1,0 +1,75 @@
+<% layout("/layouts/boilerplate.ejs") %>
+
+<h2 class="mt-4">Your cart</h2>
+
+<% if (lines.length === 0) { %>
+<div class="text-center mt-5">
+  <h4>Your cart is empty</h4>
+  <p class="text-muted">Find something you like in our collection.</p>
+  <a href="/products" class="btn btn-dark">Start shopping</a>
+</div>
+<% } else { %>
+<div class="row mt-3">
+
+  <!-- items -->
+  <div class="col-12 col-lg-8">
+    <% lines.forEach((line) => { %>
+    <div class="card mb-3">
+      <div class="row g-0">
+        <div class="col-4 col-md-3">
+          <a href="/products/<%= line.product._id %>">
+            <img src="<%= line.product.image.url %>" class="img-fluid rounded-start"
+                 style="height: 100%; object-fit: cover" alt="<%= line.product.title %>">
+          </a>
+        </div>
+        <div class="col-8 col-md-9">
+          <div class="card-body">
+            <h5 class="card-title mb-1"><%= line.product.title %></h5>
+            <p class="text-muted mb-2">
+              Size: <%= line.size %><% if (line.color) { %> | Color: <%= line.color %><% } %>
+            </p>
+            <p class="mb-2"><%= currency %><%= line.unitPrice.toLocaleString("en-IN") %> each</p>
+
+            <% if (!line.inStock) { %>
+            <p class="text-danger mb-2">Only <%= line.product.stock %> left. Please reduce the quantity.</p>
+            <% } %>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <form action="/cart/<%= line.itemId %>?_method=PUT" method="POST" class="d-flex gap-2">
+                <input type="number" name="quantity" value="<%= line.quantity %>"
+                       min="1" max="10" class="form-control" style="width: 5rem">
+                <button class="btn btn-outline-dark btn-sm">Update</button>
+              </form>
+              <form action="/cart/<%= line.itemId %>?_method=DELETE" method="POST">
+                <button class="btn btn-outline-danger btn-sm">Remove</button>
+              </form>
+              <b class="ms-auto"><%= currency %><%= line.lineTotal.toLocaleString("en-IN") %></b>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <% }) %>
+  </div>
+
+  <!-- summary -->
+  <div class="col-12 col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="mb-3">Order summary</h5>
+        <p class="d-flex justify-content-between mb-2">
+          <span>Items</span>
+          <span><%= lines.reduce((n, l) => n + l.quantity, 0) %></span>
+        </p>
+        <p class="d-flex justify-content-between fs-5">
+          <b>Total</b>
+          <b><%= currency %><%= total.toLocaleString("en-IN") %></b>
+        </p>
+        <a href="/orders/checkout" class="btn btn-dark w-100">Proceed to checkout</a>
+        <a href="/products" class="btn btn-link text-dark w-100 mt-1">Continue shopping</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+<% } %>

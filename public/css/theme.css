@@ -1,0 +1,138 @@
+/* Shiv Collection: black and gold theme. Loaded after Bootstrap. */
+:root {
+  --gold: #d4af37;
+  --gold-dark: #b8912a;
+  --black: #111111;
+  --cream: #f5e7b0;
+}
+
+body { background: #fffdf7; }
+
+/* navbar */
+.navbar {
+  background: var(--black) !important;
+  border-bottom: 2px solid var(--gold) !important;
+}
+.navbar .navbar-brand,
+.navbar .nav-link { color: var(--cream) !important; }
+.navbar .navbar-brand:hover,
+.navbar .nav-link:hover { color: var(--gold) !important; }
+.navbar .navbar-toggler { border-color: var(--gold); }
+.navbar .navbar-toggler-icon { filter: invert(1); }
+.navbar .dropdown-menu { background: #1c1c1c; border: 1px solid var(--gold); }
+.navbar .dropdown-item { color: var(--cream); }
+.navbar .dropdown-item:hover { background: var(--gold); color: var(--black); }
+
+.search-btn,
+.search-btn:hover {
+  background: var(--gold) !important;
+  color: var(--black) !important;
+  border-color: var(--gold) !important;
+}
+
+/* buttons */
+.btn-dark {
+  background: var(--black);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.btn-dark:hover,
+.btn-dark:focus,
+.btn-dark:active {
+  background: var(--gold) !important;
+  border-color: var(--gold) !important;
+  color: var(--black) !important;
+}
+.btn-outline-dark { color: var(--black); border-color: var(--black); }
+.btn-outline-dark:hover {
+  background: var(--black);
+  border-color: var(--black);
+  color: var(--gold);
+}
+.btn-check:checked + .btn-outline-dark {
+  background: var(--black);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* badges, highlights, forms */
+.badge.bg-dark { background: var(--gold) !important; color: var(--black); }
+.filter.active p { border-bottom-color: var(--gold) !important; }
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 0.2rem rgba(212, 175, 55, 0.25);
+}
+.form-check-input:checked { background-color: var(--black); border-color: var(--gold); }
+
+/* footer */
+footer {
+  background: var(--black) !important;
+  color: var(--cream) !important;
+  border-top: 2px solid var(--gold);
+}
+footer .f-info {
+  background: var(--black) !important;
+  padding: 1.5rem 0;
+  height: auto;
+  min-height: 8rem;
+}
+footer .f-info-brand {
+  color: var(--gold) !important;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.5px;
+}
+footer .f-info-socials a {
+  color: var(--cream) !important;
+  margin: 0 0.5rem;
+  transition: color 0.2s, transform 0.2s;
+}
+footer .f-info-socials a:hover {
+  color: var(--gold) !important;
+  transform: scale(1.2);
+}
+footer .f-info-socials i {
+  font-size: 1.5rem;
+  color: inherit !important;
+}
+footer .f-info-links a {
+  color: var(--cream) !important;
+  text-decoration: none;
+  font-weight: 500;
+  margin: 0 0.6rem;
+  transition: color 0.2s;
+}
+footer .f-info-links a:hover {
+  color: var(--gold) !important;
+  text-decoration: underline;
+}
+
+/* product card hover */
+.listing-card {
+  border-radius: 1rem !important;
+  padding: 0.5rem;
+  background: transparent;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+.listing-card .product-img-wrap {
+  overflow: hidden;
+  border-radius: 1rem;
+}
+.listing-card .card-img-top {
+  transition: transform 0.35s ease;
+}
+.listing-card .card-body {
+  padding: 0.75rem 0.25rem 0.25rem !important;
+}
+.listing-card:hover {
+  transform: translateY(-6px);
+  background: #ffffff;
+  box-shadow: 0 12px 26px rgba(17, 17, 17, 0.12), 0 0 0 1.5px var(--gold);
+}
+.listing-card:hover .card-img-top {
+  transform: scale(1.05);
+}
+.listing-card:hover .card-body b {
+  color: var(--gold-dark);
+}
