@@ -15,6 +15,7 @@
   "author": "Om Gujar",
   "license": "ISC",
   "dependencies": {
+    "@gradio/client": "^2.8.0",
     "@mapbox/mapbox-sdk": "^0.16.2",
     "cloudinary": "^1.41.3",
     "compression": "^1.8.2",

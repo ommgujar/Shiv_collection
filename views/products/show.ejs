@@ -164,6 +164,26 @@
         <% } %>
         <% } %>
 
+        <!-- ================= VIRTUAL TRY-ON ================= -->
+        <% if (["Men", "Women", "Kids"].includes(product.category)) { %>
+        <div class="mt-3">
+            <% if (currUser) { %>
+            <button
+                type="button"
+                class="btn btn-dark"
+                data-bs-toggle="modal"
+                data-bs-target="#tryOnModal">
+                <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Virtual Try-On
+            </button>
+            <small class="text-muted d-block mt-1">See how this looks on your photo</small>
+            <% } else { %>
+            <a href="/login" class="btn btn-outline-dark">
+                <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Login for Virtual Try-On
+            </a>
+            <% } %>
+        </div>
+        <% } %>
+
         <!-- Shopkeeper controls (only the shopkeeper sees these) -->
         <% if (isShopkeeper) { %>
         <hr>
@@ -270,3 +290,175 @@
 
     </div>
 </div>
+
+<!-- ================= VIRTUAL TRY-ON MODAL ================= -->
+<% if (currUser && ["Men", "Women", "Kids"].includes(product.category)) { %>
+<div class="modal fade" id="tryOnModal" tabindex="-1" aria-labelledby="tryOnModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title" id="tryOnModalLabel">
+                    <i class="fa-solid fa-wand-magic-sparkles me-2"></i>Virtual Try-On — <%= product.title %>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="tryOnError" class="alert alert-danger d-none" role="alert"></div>
+
+                <form id="tryOnForm">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-6">
+                            <label for="personImage" class="form-label"><b>1. Upload your photo</b></label>
+                            <input
+                                type="file"
+                                id="personImage"
+                                name="personImage"
+                                class="form-control"
+                                accept="image/jpeg,image/png,image/webp"
+                                required>
+                            <small class="text-muted d-block mt-1">
+                                Use a clear, front-facing photo (JPG/PNG/WebP, max 5 MB). Your photo is never saved.
+                            </small>
+
+                            <label for="garmentType" class="form-label mt-3"><b>2. Clothing type</b></label>
+                            <select id="garmentType" name="garmentType" class="form-select">
+                                <option value="auto" selected>Auto-detect</option>
+                                <option value="tops">Top / T-Shirt / Sweatshirt / Jacket</option>
+                                <option value="bottoms">Bottom / Jeans / Trousers</option>
+                                <option value="one-pieces">Full Outfit / Suit / Dress</option>
+                            </select>
+
+                            <button type="submit" id="tryOnSubmitBtn" class="btn btn-dark w-100 mt-3">
+                                Generate Try-On
+                            </button>
+                        </div>
+
+                        <div class="col-md-6 text-center">
+                            <div id="tryOnPreviewBox" class="border rounded p-2 bg-light" style="min-height: 260px; display: flex; align-items: center; justify-content: center;">
+                                <span id="tryOnPlaceholder" class="text-muted">Your photo &amp; try-on result will appear here</span>
+                                <img id="tryOnPreviewImg" src="" alt="Preview" class="img-fluid rounded d-none" style="max-height: 360px; object-fit: contain;">
+                            </div>
+                            <div id="tryOnLoading" class="d-none mt-3">
+                                <div class="spinner-border text-dark" role="status"></div>
+                                <p class="text-muted mt-2 mb-0">Dressing you up... this usually takes 15–40 seconds.</p>
+                            </div>
+                            <div id="tryOnResultActions" class="d-none mt-2 d-flex justify-content-center gap-2">
+                                <a id="tryOnDownloadBtn" href="#" download="tryon-result.png" target="_blank" class="btn btn-outline-dark btn-sm">
+                                    Download Result
+                                </a>
+                                <button type="button" id="tryOnResetBtn" class="btn btn-link text-dark btn-sm">
+                                    Try Another Photo
+                                </button>
+                            </div>
+                            <small id="tryOnRemaining" class="text-muted d-block mt-1"></small>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    const form = document.getElementById("tryOnForm");
+    if (!form) return;
+
+    const fileInput = document.getElementById("personImage");
+    const garmentSelect = document.getElementById("garmentType");
+    const submitBtn = document.getElementById("tryOnSubmitBtn");
+    const previewImg = document.getElementById("tryOnPreviewImg");
+    const placeholder = document.getElementById("tryOnPlaceholder");
+    const loading = document.getElementById("tryOnLoading");
+    const errorBox = document.getElementById("tryOnError");
+    const resultActions = document.getElementById("tryOnResultActions");
+    const downloadBtn = document.getElementById("tryOnDownloadBtn");
+    const resetBtn = document.getElementById("tryOnResetBtn");
+    const remainingText = document.getElementById("tryOnRemaining");
+
+    const showError = (msg) => {
+        errorBox.textContent = msg;
+        errorBox.classList.remove("d-none");
+    };
+
+    const clearError = () => {
+        errorBox.textContent = "";
+        errorBox.classList.add("d-none");
+    };
+
+    fileInput.addEventListener("change", () => {
+        clearError();
+        resultActions.classList.add("d-none");
+        remainingText.textContent = "";
+        const file = fileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            previewImg.src = e.target.result;
+            previewImg.classList.remove("d-none");
+            placeholder.classList.add("d-none");
+        };
+        reader.readAsDataURL(file);
+    });
+
+    resetBtn.addEventListener("click", () => {
+        form.reset();
+        clearError();
+        previewImg.classList.add("d-none");
+        previewImg.src = "";
+        placeholder.classList.remove("d-none");
+        resultActions.classList.add("d-none");
+        remainingText.textContent = "";
+    });
+
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearError();
+
+        const file = fileInput.files[0];
+        if (!file) {
+            showError("Please choose a photo first.");
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            showError("Photo must be under 5 MB.");
+            return;
+        }
+
+        const fd = new FormData();
+        fd.append("personImage", file);
+        fd.append("garmentType", garmentSelect.value);
+
+        submitBtn.disabled = true;
+        loading.classList.remove("d-none");
+        resultActions.classList.add("d-none");
+
+        try {
+            const res = await fetch("/products/<%= product._id %>/try-on", {
+                method: "POST",
+                body: fd,
+                headers: { Accept: "application/json" },
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showError(data.error || "Something went wrong.");
+                return;
+            }
+            previewImg.src = data.imageUrl;
+            previewImg.classList.remove("d-none");
+            placeholder.classList.add("d-none");
+            downloadBtn.href = data.imageUrl;
+            resultActions.classList.remove("d-none");
+            if (typeof data.remaining === "number") {
+                remainingText.textContent = `${data.remaining} try-ons remaining today`;
+            }
+        } catch (err) {
+            showError("Network error. Please try again.");
+        } finally {
+            submitBtn.disabled = false;
+            loading.classList.add("d-none");
+        }
+    });
+})();
+</script>
+<% } %>
